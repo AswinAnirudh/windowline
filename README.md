@@ -83,7 +83,7 @@ npm run test:ui
 
 Both suites start an isolated MongoDB process. The API tests cover validation, persistence, repeatable seeding, exact overlap times, adjacent intervals, cross-week reads, cancellation and simultaneous updates. The browser test builds the production app, filters and edits seeded windows, checks the result after reload, creates and cancels a new window, and opens the editor at a mobile viewport. If Chrome is already installed, setting the environment variable `BROWSER_CHANNEL=chrome` uses it for the browser test.
 
-## AI development experience
+## Code0 development activities
 
 During review, the local indexer bundled with the installed Frigga Code0 VS Code extension (version 2.3.9) was run directly on the application source from the initial commit. It cataloged 22 files, 22 symbols and four Express routes. The three activities below used that static catalog. The runtime evidence comes from the application's own tests.
 
