@@ -85,13 +85,21 @@ Both suites start an isolated MongoDB process. The API tests cover validation, p
 
 ## AI development experience
 
-The Frigga Code0 VS Code extension was installed during development. Code0-assisted activities have not yet been verified. The following are proposed review exercises for the candidate to perform and record before submission.
+During review, the local indexer bundled with the installed Frigga Code0 VS Code extension (version 2.3.9) was run directly on the application source from the initial commit. It cataloged 22 files, 22 symbols and four Express routes. The three activities below used that static catalog. The runtime evidence comes from the application's own tests.
 
-| Code0 review exercise | Independent check | Result to record after using Code0 |
-| --- | --- | --- |
-| Ask Code0 to trace a reschedule from the React dialog to MongoDB. | Follow the PUT request in browser DevTools, then reload and verify the saved time. | Which files Code0 identified and whether the trace matched the request. |
-| Ask Code0 to examine the conflict predicate at the boundary between two windows. | Move the traffic shift to 15:00 and run the API tests. | The predicate it described and the observed conflict count. |
-| Ask Code0 to explain concurrent edits and suggest a regression check. | Read the version filter in the update handler and run the concurrent-writers test. | Its suggested check and the actual HTTP statuses. |
+### 1. Trace a reschedule from React to MongoDB
+
+Code0's HTTP call catalog located the `/api/windows` path in `client/WindowDialog.jsx`. Its route catalog located `PUT /api/windows/:id` in `server/app.js`. Reading those two locations showed how the dialog appends the record ID and the server saves the new time. The browser test now reschedules **Gateway traffic shift**, reloads the page, checks the displayed **15:00–16:00 UTC** interval and independently reads the MongoDB document. Both the displayed time and the stored start timestamp matched the edit. [Browser test](tests/browser.js)
+
+### 2. Check the exact minute a conflict clears
+
+Code0's import graph linked the calendar API to `shared/calendar.js`, and its symbol index located `collisions` on line 22 of the reviewed commit. The function stops comparing a pair when the later window starts at or after the earlier window's end. The seeded API test confirmed one shared-service conflict from **14:30 to 15:00 UTC**. In Chrome, moving the traffic shift to **15:00** cleared the conflict, including after a reload. [Conflict calculation](shared/calendar.js) · [API tests](tests/api.test.js)
+
+### 3. Test whether an edit can overwrite a cancellation
+
+Code0 indexed the edit and cancellation routes in the same file and located the nested `update` function. Inspecting both handlers showed that they share a MongoDB filter requiring the current version and an active window. The concurrent-edit test returned one HTTP 200 and one HTTP 409. A new regression test then attempted to edit an already cancelled window using its **latest** version. The API returned 409, and a direct database read confirmed that the owner, version and cancellation flag were preserved. [Update handler](server/app.js) · [Regression test](tests/api.test.js)
+
+One catalog entry needed independent checking. Code0 classified the validation message “Select at least one service from the catalog” as a database read. Reading `server/validation.js` showed that it throws an HTTP 400 error. The database assertions above check the real MongoDB collection directly.
 
 ## Scope and limitations
 

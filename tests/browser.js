@@ -45,6 +45,10 @@ try {
     page.getByText('No overlapping services this week.'),
   ).toBeVisible()
   await page.reload()
+  await expect(list.getByRole('button', { name: /Gateway traffic shift/ }))
+    .toContainText('15:00–16:00 UTC')
+  const savedShift = await db.collection.findOne({ title: 'Gateway traffic shift' })
+  assert.equal(savedShift.start.toISOString(), tuesday + 'T15:00:00.000Z')
   await expect(
     page.getByText('No overlapping services this week.'),
   ).toBeVisible()

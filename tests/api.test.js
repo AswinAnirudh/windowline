@@ -87,6 +87,20 @@ test('two writers on the same version cannot overwrite each other', async () => 
   assert.deepEqual(results.map((r) => r.status).sort(), [200, 409])
   assert.equal((await db.collection.findOne({})).version, 2)
 })
+
+test('an edit cannot change a cancelled window even with its latest version', async () => {
+  const { body: window } = await create()
+  const path = '/windows/' + window._id
+  const cancelled = await call(path + '/cancel', 'POST', { version: window.version })
+  assert.equal(cancelled.status, 200)
+  const version = cancelled.body.version
+  const edit = await call(path, 'PUT', { ...sample, owner: 'Another owner', version })
+  assert.equal(edit.status, 409)
+  const saved = await db.collection.findOne({ title: sample.title })
+  assert.equal(saved.cancelled, true)
+  assert.equal(saved.owner, sample.owner)
+  assert.equal(saved.version, version)
+})
 test('week boundaries include carry-over windows and exclude prior conflicts', async () => {
   await create({
     start: '2026-12-20T22:00:00.000Z',
